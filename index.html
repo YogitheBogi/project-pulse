@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1B2A4A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pulse">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Project Pulse — Kaizen Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --ink:#1B2A4A; --aizome:#2E4A7D; --aizome-light:#5C7BB0;
+    --mist:#EDF0F4; --paper:#F5F7FA; --hanko:#B23A2F;
+    --slate:#3A4657; --line:#D5DCE6; --ok:#2E7D5B;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--paper);color:var(--slate);font-family:'IBM Plex Sans',sans-serif;min-height:100vh;
+    padding-top:env(safe-area-inset-top);}
+  .wrap{max-width:880px;margin:0 auto;padding:36px 20px 90px;}
+
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+    border-bottom:3px solid var(--ink);padding-bottom:18px;flex-wrap:wrap;}
+  h1{font-family:'Shippori Mincho',serif;font-weight:800;font-size:1.9rem;color:var(--ink);line-height:1.1;}
+  h1 span{color:var(--aizome-light);font-weight:600;}
+  .tagline{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--aizome);letter-spacing:.06em;}
+  .gbtn{padding:9px 14px;border:1px solid var(--line);background:#fff;border-radius:2px;cursor:pointer;
+    font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.05em;color:var(--aizome);}
+  .gbtn.connected{border-color:var(--ok);color:var(--ok);}
+  .gbtn:focus-visible{outline:2px solid var(--aizome);outline-offset:2px;}
+
+  .loop{display:flex;gap:0;margin:18px 0 28px;flex-wrap:wrap;}
+  .loop div{font-family:'IBM Plex Mono',monospace;font-size:.64rem;letter-spacing:.08em;
+    padding:5px 12px;border:1px solid var(--line);border-right:none;background:#fff;color:var(--aizome);}
+  .loop div:last-child{border-right:1px solid var(--line);}
+  .loop div::after{content:" →";color:var(--line);}
+  .loop div:last-child::after{content:"";}
+
+  .add-row{display:flex;gap:10px;margin-bottom:30px;flex-wrap:wrap;}
+  .add-row input[type=text]{flex:1;min-width:180px;padding:12px 14px;border:1px solid var(--line);background:#fff;
+    font-family:'IBM Plex Sans',sans-serif;font-size:16px;color:var(--slate);border-radius:2px;}
+  .add-row input[type=text]:focus{outline:2px solid var(--aizome);outline-offset:1px;}
+  .btn{padding:12px 20px;border:none;border-radius:2px;cursor:pointer;
+    font-family:'IBM Plex Sans',sans-serif;font-size:.9rem;font-weight:600;
+    background:var(--ink);color:#fff;transition:background .15s;}
+  .btn:hover{background:var(--aizome);}
+  .btn:focus-visible{outline:2px solid var(--hanko);outline-offset:2px;}
+  .btn:disabled{opacity:.45;cursor:default;}
+
+  .projects{display:flex;flex-direction:column;gap:14px;}
+  .card{background:#fff;border:1px solid var(--line);border-left:5px solid var(--aizome);
+    padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;}
+  .card.stage-VALIDATE{border-left-color:var(--ok);}
+  .card h2{font-family:'Shippori Mincho',serif;font-size:1.1rem;color:var(--ink);font-weight:600;margin-bottom:8px;}
+  .meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;}
+  select{font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.05em;
+    padding:7px 8px;border:1px solid var(--line);background:var(--mist);color:var(--aizome);border-radius:2px;cursor:pointer;}
+  .pct{font-family:'IBM Plex Mono',monospace;font-size:.95rem;font-weight:500;color:var(--ink);min-width:44px;text-align:right;}
+  input[type=range]{accent-color:var(--aizome);width:150px;cursor:pointer;}
+  .bar{grid-column:1/-1;height:6px;background:var(--mist);border-radius:3px;overflow:hidden;}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--aizome-light),var(--ink));transition:width .3s;}
+  .remove{background:none;border:none;color:#9AA6B5;cursor:pointer;font-size:1.05rem;padding:6px 10px;}
+  .remove:hover{color:var(--hanko);}
+  .empty{border:1px dashed var(--line);padding:36px 20px;text-align:center;color:#8A95A5;font-size:.9rem;background:#fff;}
+
+  .sync-zone{margin-top:40px;display:flex;align-items:center;gap:22px;flex-wrap:wrap;}
+  .hanko{width:92px;height:92px;border-radius:50%;border:3px solid var(--hanko);
+    background:#fff;color:var(--hanko);cursor:pointer;
+    font-family:'Shippori Mincho',serif;font-weight:800;font-size:1rem;line-height:1.15;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    transition:transform .12s,background .12s,color .12s;}
+  .hanko:hover{background:var(--hanko);color:#fff;transform:rotate(-4deg);}
+  .hanko:active{transform:rotate(-4deg) scale(.94);}
+  .hanko:disabled{opacity:.4;transform:none;cursor:default;}
+  .hanko:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
+  .sync-copy{flex:1;min-width:220px;}
+  .sync-copy strong{color:var(--ink);display:block;margin-bottom:4px;font-size:.92rem;}
+  .sync-copy p{font-size:.8rem;line-height:1.5;color:#6B7788;}
+
+  .log{margin-top:20px;background:var(--ink);color:#C9D6EA;border-radius:3px;
+    font-family:'IBM Plex Mono',monospace;font-size:.74rem;line-height:1.7;
+    padding:15px 17px;white-space:pre-wrap;display:none;max-height:280px;overflow:auto;}
+  .log.show{display:block;}
+  .log .ok{color:#8FD4B0;} .log .err{color:#F0A79B;}
+
+  .setup{margin-top:34px;border:1px solid var(--line);background:#fff;padding:16px 18px;}
+  .setup summary{cursor:pointer;font-family:'IBM Plex Mono',monospace;font-size:.72rem;
+    letter-spacing:.06em;color:var(--aizome);}
+  .setup .inner{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;}
+  .setup input{flex:1;min-width:220px;padding:10px 12px;border:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;font-size:.75rem;border-radius:2px;}
+  .setup p{font-size:.76rem;color:#6B7788;margin-top:10px;line-height:1.5;}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+  @media (max-width:560px){.card{grid-template-columns:1fr;}input[type=range]{width:100%;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Project Pulse <span>改善</span></h1>
+      <div class="tagline">KAIZEN BOARD · GOOGLE CALENDAR SYNC · PWA</div>
+    </div>
+    <button class="gbtn" id="authBtn">CONNECT GOOGLE</button>
+  </header>
+
+  <div class="loop" aria-label="Two to Tango stages">
+    <div>PLAN</div><div>BUILD</div><div>REVIEW</div><div>REFINE</div><div>VALIDATE</div>
+  </div>
+
+  <div class="add-row">
+    <input type="text" id="pname" placeholder="Project name (e.g. Kaizen Scribe)" aria-label="Project name">
+    <button class="btn" id="addBtn">Add project</button>
+  </div>
+
+  <div class="projects" id="projects"></div>
+  <div class="empty" id="empty">No projects yet. Add your first project above — stored on this device.</div>
+
+  <div class="sync-zone">
+    <button class="hanko" id="syncBtn" title="Stamp: sync all projects to Google Calendar">同期<br>SYNC</button>
+    <div class="sync-copy">
+      <strong>Stamp to sync with Google Calendar</strong>
+      <p>Creates or updates one weekly recurring review event per project, titled
+      <em>📊 [Project] — [Stage] [NN%]</em>. Existing Pulse events update in place — no duplicates.
+      Requires Google connection above.</p>
+    </div>
+  </div>
+
+  <div class="log" id="log" role="status" aria-live="polite"></div>
+
+  <details class="setup">
+    <summary>SETUP · GOOGLE OAUTH CLIENT ID</summary>
+    <div class="inner">
+      <input type="text" id="clientId" placeholder="xxxxxxxx.apps.googleusercontent.com" aria-label="Google OAuth Client ID">
+      <button class="btn" id="saveClient">Save</button>
+    </div>
+    <p>One-time setup. Create an OAuth 2.0 Client ID (Web application) in Google Cloud Console with this
+    page's URL as an authorized JavaScript origin, then paste it here. Full steps are in the README.</p>
+  </details>
+</div>
+
+<script>
+const STORE = 'pulse:projects';
+const CLIENT_KEY = 'pulse:clientId';
+const STAGES = ['PLAN','BUILD','REVIEW','REFINE','VALIDATE'];
+const SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+let projects = JSON.parse(localStorage.getItem(STORE) || '[]');
+let accessToken = null, tokenClient = null;
+
+const $ = id => document.getElementById(id);
+$('clientId').value = localStorage.getItem(CLIENT_KEY) || '';
+
+function save(){ localStorage.setItem(STORE, JSON.stringify(projects)); }
+
+function render(){
+  const host = $('projects'); host.innerHTML = '';
+  $('empty').style.display = projects.length ? 'none' : 'block';
+  $('syncBtn').disabled = !projects.length;
+  projects.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'card stage-' + p.stage;
+    card.innerHTML = `
+      <div>
+        <h2></h2>
+        <div class="meta">
+          <select aria-label="Stage">${STAGES.map(s=>`<option ${s===p.stage?'selected':''}>${s}</option>`).join('')}</select>
+          <input type="range" min="0" max="100" step="5" value="${p.pct}" aria-label="Progress percent">
+          <span class="pct">${p.pct}%</span>
+        </div>
+      </div>
+      <button class="remove" aria-label="Remove project">✕</button>
+      <div class="bar"><i style="width:${p.pct}%"></i></div>`;
+    card.querySelector('h2').textContent = p.name;
+    card.querySelector('select').onchange = e => { p.stage = e.target.value; save(); render(); };
+    const range = card.querySelector('input[type=range]');
+    range.oninput = e => { p.pct = +e.target.value;
+      card.querySelector('.pct').textContent = p.pct + '%';
+      card.querySelector('.bar i').style.width = p.pct + '%'; };
+    range.onchange = () => save();
+    card.querySelector('.remove').onclick = () => { projects.splice(i,1); save(); render(); };
+    host.appendChild(card);
+  });
+}
+
+$('addBtn').onclick = () => {
+  const name = $('pname').value.trim();
+  if(!name) return;
+  projects.push({ name, stage:'PLAN', pct:0 });
+  $('pname').value = ''; save(); render();
+};
+$('pname').addEventListener('keydown', e => { if(e.key==='Enter') $('addBtn').click(); });
+$('saveClient').onclick = () => {
+  localStorage.setItem(CLIENT_KEY, $('clientId').value.trim());
+  logLine('Client ID saved. Now press CONNECT GOOGLE.', 'ok');
+};
+
+function logLine(msg, cls){
+  const log = $('log'); log.classList.add('show');
+  const span = document.createElement('span');
+  if(cls) span.className = cls;
+  span.textContent = msg + '\n';
+  log.appendChild(span); log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- Google auth (GIS token flow) ---------- */
+$('authBtn').onclick = () => {
+  const cid = localStorage.getItem(CLIENT_KEY);
+  if(!cid){ logLine('No Client ID saved. Open SETUP below and paste your OAuth Client ID.', 'err'); return; }
+  if(!window.google || !google.accounts){ logLine('Google auth library still loading — try again in a second.', 'err'); return; }
+  if(!tokenClient){
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: cid, scope: SCOPE,
+      callback: resp => {
+        if(resp.error){ logLine('Auth failed: ' + resp.error, 'err'); return; }
+        accessToken = resp.access_token;
+        $('authBtn').textContent = 'GOOGLE CONNECTED';
+        $('authBtn').classList.add('connected');
+        logLine('Google Calendar connected.', 'ok');
+      }
+    });
+  }
+  tokenClient.requestAccessToken({ prompt: accessToken ? '' : 'consent' });
+};
+
+/* ---------- Calendar sync ---------- */
+function nextMonday8(){
+  const d = new Date();
+  d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
+  d.setHours(8,0,0,0);
+  return d;
+}
+const iso = d => d.toISOString();
+const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+async function gcal(path, opts={}){
+  const r = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/' + path, {
+    ...opts,
+    headers: { 'Authorization': 'Bearer ' + accessToken, 'Content-Type': 'application/json', ...(opts.headers||{}) }
+  });
+  if(r.status === 401){ accessToken = null; throw new Error('Session expired — press CONNECT GOOGLE and stamp again.'); }
+  if(!r.ok){ throw new Error('Calendar API ' + r.status + ': ' + (await r.text()).slice(0,140)); }
+  return r.json();
+}
+
+$('syncBtn').onclick = async () => {
+  if(!accessToken){ logLine('Not connected. Press CONNECT GOOGLE first.', 'err'); return; }
+  const btn = $('syncBtn'); btn.disabled = true;
+  $('log').innerHTML = '';
+  logLine('Stamping… syncing ' + projects.length + ' project(s).');
+  const today = new Date().toISOString().slice(0,10);
+
+  for(const p of projects){
+    const title = `📊 ${p.name} — ${p.stage} ${p.pct}%`;
+    const desc = `Project Pulse review. Stage: ${p.stage}. Progress: ${p.pct}%. Updated ${today}.`;
+    try{
+      const found = await gcal('events?q=' + encodeURIComponent('📊 ' + p.name)
+        + '&timeMin=' + encodeURIComponent(iso(new Date()))
+        + '&maxResults=25&singleEvents=false');
+      const match = (found.items||[]).find(ev => ev.summary && ev.summary.startsWith('📊 ' + p.name) && ev.status !== 'cancelled');
+      if(match){
+        await gcal('events/' + match.id, { method:'PATCH',
+          body: JSON.stringify({ summary: title, description: desc }) });
+        logLine('UPDATED  ' + title, 'ok');
+      } else {
+        const start = nextMonday8();
+        const end = new Date(start.getTime() + 15*60000);
+        await gcal('events', { method:'POST', body: JSON.stringify({
+          summary: title, description: desc,
+          start: { dateTime: iso(start), timeZone: tz },
+          end:   { dateTime: iso(end),   timeZone: tz },
+          recurrence: ['RRULE:FREQ=WEEKLY']
+        })});
+        logLine('CREATED  ' + title + '  (weekly, Mon 08:00)', 'ok');
+      }
+    }catch(err){
+      logLine('FAILED   ' + p.name + ' — ' + err.message, 'err');
+      if(!accessToken) break;
+    }
+  }
+  logLine('Sync complete. Open Google Calendar to verify.', 'ok');
+  btn.disabled = false;
+};
+
+/* ---------- PWA ---------- */
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
+
+render();
+</script>
+</body>
+</html>
